@@ -1,18 +1,14 @@
-## Getting Started
+# Cambios realizados
 
-Welcome to the VS Code Java world. Here is a guideline to help you get started to write Java code in Visual Studio Code.
+Para implementar las nuevas funcionalidades solo se modificaron las clases **`Ventana.java`** y **`Pista.java`**.
 
-## Folder Structure
+## `Ventana.java`
 
-The workspace contains two folders by default, where:
+- **Figura de cohete:** Se reemplazó `Rectangle` y `fillRect` por `Polygon` con el método `crearCohete()`, usado tanto para dibujar (`fillPolygon`) como para detectar el mouse (`cohete.contains(mouse)`).
+- **Salto con clic del mouse:** Se agregó `mousePressed` en el lienzo junto a un `Map` de saltos (`saltos`) y los métodos `saltarConClick()`, `iniciarSalto()` y `actualizarSaltos()`, que animan el salto vertical con gravedad dentro del `Timer`.
+- **Pausa con tecla `Enter`:** Se registró `KeyEvent.VK_ENTER` usando `InputMap` y `ActionMap` para alternar la pausa de la carrera, detener los saltos mientras está pausada y mostrar `PAUSADO` en pantalla.
 
-- `src`: the folder to maintain sources
-- `lib`: the folder to maintain dependencies
+## `Pista.java`
 
-Meanwhile, the compiled output files will be generated in the `bin` folder by default.
-
-> If you want to customize the folder structure, open `.vscode/settings.json` and update the related settings there.
-
-## Dependency Management
-
-The `JAVA PROJECTS` view allows you to manage your dependencies. More details can be found [here](https://github.com/microsoft/vscode-java-dependency#manage-dependencies).
+- **Estado de pausa general:** Se agregó la bandera `pausada` y los métodos sincronizados `alternarPausa()` y `pausada()`.
+- **Control en la carrera:** En `avanzar()` se verifica si `pausada` está activo para detener el avance de todos los hilos sin cerrarlos; en `clonar()` se bloquea la clonación en pausa y en `reiniciar()` se vuelve a poner `pausada = false`.
