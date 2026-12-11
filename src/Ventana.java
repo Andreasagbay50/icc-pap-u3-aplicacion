@@ -4,16 +4,21 @@ import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Point;
 import java.awt.Polygon;
+import java.awt.event.ActionEvent;
+import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.HashMap;
 import java.util.Map;
 
+import javax.swing.AbstractAction;
 import javax.swing.JButton;
+import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.KeyStroke;
 import javax.swing.Timer;
 
 public class Ventana extends JFrame {
@@ -71,6 +76,7 @@ public class Ventana extends JFrame {
         JPanel controles = new JPanel();
         for (String name : new String[] { "A", "B" }) {
             JButton btnClonar = new JButton("Clonar " + name);
+            btnClonar.setFocusable(false);
             btnClonar.addActionListener(e -> {
                 pista.clonar(name);
             });
@@ -84,8 +90,10 @@ public class Ventana extends JFrame {
         Timer refresco = new Timer(30, null);
         refresco.addActionListener(e -> {
             Pista.Vista vista = pista.vista();
-            actualizarSaltos();
-            actualizarMouse(vista);
+            if (!pista.pausada()) {
+                actualizarSaltos();
+                actualizarMouse(vista);
+            }
             int altura = Math.max(300, 45 + vista.corredores().size() * ALTO);
 
             if (lienzo.getPreferredSize().height != altura) {
@@ -102,6 +110,7 @@ public class Ventana extends JFrame {
         });
         refresco.start();
         JButton btnReiniciar = new JButton();
+        btnReiniciar.setFocusable(false);
         btnReiniciar.addActionListener(e -> {
             pista.reiniciar();
             saltos.clear();
@@ -111,6 +120,20 @@ public class Ventana extends JFrame {
 
         });
         controles.add(btnReiniciar);
+
+        getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW)
+                .put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), "pausarCarrera");
+        getRootPane().getActionMap().put("pausarCarrera", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                if (pista.vista().ganador() != null) {
+                    return;
+                }
+                boolean pausada = pista.alternarPausa();
+                estado.setText(pausada ? "PAUSADO" : "EN CARRERA");
+                lienzo.repaint();
+            }
+        });
 
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         pack();
@@ -129,6 +152,10 @@ public class Ventana extends JFrame {
 
         g.setColor(Color.BLACK);
         g.drawString("META", metaX - 15, 18);
+        if (pista.pausada()) {
+            g.setColor(Color.RED);
+            g.drawString("PAUSADO", 8, 18);
+        }
         g.setColor(Color.LIGHT_GRAY);
         g.drawLine(metaX, 25, metaX, lienzo.getHeight());
 
@@ -154,7 +181,7 @@ public class Ventana extends JFrame {
 
     private void saltarConClick(Point click) {
         Pista.Vista vista = pista.vista();
-        if (vista.ganador() != null) {
+        if (vista.ganador() != null || pista.pausada()) {
             return;
         }
 

@@ -14,6 +14,7 @@ public class Pista {
 
     private String ganador;
     private boolean iniciada;
+    private boolean pausada;
 
     private boolean primary;
 
@@ -52,6 +53,10 @@ public class Pista {
         if (ganador != null)
             return false;
 
+        if (pausada) {
+            return true;
+        }
+
         c.x = Math.min(meta - LADO, c.x + c.paso());
 
         if (c.x + LADO >= meta) {
@@ -79,7 +84,7 @@ public class Pista {
     }
 
     public synchronized void clonar(String nombre) {
-        if (!iniciada || ganador != null) {
+        if (!iniciada || ganador != null || pausada) {
             return;
         }
 
@@ -105,6 +110,7 @@ public class Pista {
     public void reiniciar() {
         ganador = null;
         iniciada = false;
+        pausada = false;
         secuencia = 0;
 
         corredores.clear();
@@ -123,5 +129,17 @@ public class Pista {
         for(Corredor corredor : corredores){
             corredor.acelerar(ganador == null && corredor.nombre.equals(nombre));
         }
+    }
+
+    public synchronized boolean alternarPausa() {
+        if (ganador != null) {
+            return false;
+        }
+        pausada = !pausada;
+        return pausada;
+    }
+
+    public synchronized boolean pausada() {
+        return pausada;
     }
 }
