@@ -3,7 +3,7 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Point;
-import java.awt.Rectangle;
+import java.awt.Polygon;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 
@@ -103,6 +103,12 @@ public class Ventana extends JFrame {
 
     }
 
+    private Polygon crearCohete(int x, int y) {
+        int[] xs = { x + 5, x + 1, x + 11, x + 18, x + Pista.LADO, x + 18, x + 11, x + 1, x + 5 };
+        int[] ys = { y + 10, y + 2, y + 8, y + 8, y + 14, y + 20, y + 20, y + 26, y + 18 };
+        return new Polygon(xs, ys, xs.length);
+    }
+
     private void dibujar(Graphics g, Pista.Vista vista) {
         int metaX = IZQ + pista.meta();
 
@@ -119,8 +125,15 @@ public class Ventana extends JFrame {
             g.setColor(Color.DARK_GRAY);
             g.drawLine(IZQ, y + 35, metaX, y + 35);
 
+            int px = IZQ + c.x();
+
+            
+
+            // Cuerpo del cohete
             g.setColor(c.color());
-            g.fillRect(IZQ + c.x(), y, Pista.LADO, Pista.LADO);
+            g.fillPolygon(crearCohete(px, y));
+
+           
 
             y += ALTO;
 
@@ -130,9 +143,9 @@ public class Ventana extends JFrame {
         String seleccionado = null;
         int y = 35;
         for(Pista.Estado c : vista.corredores()){
-            Rectangle cuadrado = new Rectangle(IZQ + c.x() , y , Pista.LADO, Pista.LADO);
+            Polygon cohete = crearCohete(IZQ + c.x(), y);
 
-            if(mouse != null && cuadrado.contains(mouse)){
+            if(mouse != null && cohete.contains(mouse)){
                 seleccionado = c.nombre();
             }
             y +=ALTO;
