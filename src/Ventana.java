@@ -6,6 +6,8 @@ import java.awt.Point;
 import java.awt.Polygon;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.util.HashMap;
+import java.util.Map;
 
 import javax.swing.JButton;
 import javax.swing.JFrame;
@@ -23,6 +25,12 @@ public class Ventana extends JFrame {
     private static final int IZQ = 65;
     private static final int ALTO = 55;
     private Point mouse;
+    private final Map<String, Salto> saltos = new HashMap<>();
+
+    private static class Salto {
+        double offsetY;
+        double velocidadY;
+    }
 
     public Ventana(Pista pista) {
         super("Carrera de Hilos");
@@ -49,7 +57,12 @@ public class Ventana extends JFrame {
         });
         lienzo.addMouseListener(new MouseAdapter() {
             @Override
-            public void mouseExited(MouseEvent e){
+            public void mousePressed(MouseEvent e) {
+                saltarConClick(e.getPoint());
+            }
+
+            @Override
+            public void mouseExited(MouseEvent e) {
                 mouse = null;
                 pista.acelerar(null);
             }
@@ -71,6 +84,7 @@ public class Ventana extends JFrame {
         Timer refresco = new Timer(30, null);
         refresco.addActionListener(e -> {
             Pista.Vista vista = pista.vista();
+            actualizarSaltos();
             actualizarMouse(vista);
             int altura = Math.max(300, 45 + vista.corredores().size() * ALTO);
 
@@ -90,6 +104,7 @@ public class Ventana extends JFrame {
         JButton btnReiniciar = new JButton();
         btnReiniciar.addActionListener(e -> {
             pista.reiniciar();
+            saltos.clear();
             estado.setText("EN CARRERA");
             refresco.restart();
             lienzo.repaint();
@@ -126,29 +141,80 @@ public class Ventana extends JFrame {
             g.drawLine(IZQ, y + 35, metaX, y + 35);
 
             int px = IZQ + c.x();
-
-            
+            int py = y + offsetSalto(c.nombre());
 
             // Cuerpo del cohete
             g.setColor(c.color());
-            g.fillPolygon(crearCohete(px, y));
-
-           
+            g.fillPolygon(crearCohete(px, py));
 
             y += ALTO;
 
         }
     }
-    private void actualizarMouse(Pista.Vista vista){
+
+    private void saltarConClick(Point click) {
+        Pista.Vista vista = pista.vista();
+        if (vista.ganador() != null) {
+            return;
+        }
+
+        int y = 35;
+        for (Pista.Estado c : vista.corredores()) {
+            int py = y + offsetSalto(c.nombre());
+            Polygon cohete = crearCohete(IZQ + c.x(), py);
+            if (cohete.contains(click)) {
+                iniciarSalto(c.nombre());
+                return;
+            }
+            y += ALTO;
+        }
+
+        y = 35;
+        for (Pista.Estado c : vista.corredores()) {
+            if (click.y >= y - 10 && click.y < y + ALTO - 10) {
+                iniciarSalto(c.nombre());
+                return;
+            }
+            y += ALTO;
+        }
+    }
+
+    private void iniciarSalto(String nombre) {
+        Salto s = saltos.computeIfAbsent(nombre, k -> new Salto());
+        if (s.offsetY == 0) {
+            s.velocidadY = -8.0;
+        }
+    }
+
+    private void actualizarSaltos() {
+        for (Salto s : saltos.values()) {
+            if (s.offsetY < 0 || s.velocidadY != 0) {
+                s.offsetY += s.velocidadY;
+                s.velocidadY += 1.2;
+                if (s.offsetY >= 0) {
+                    s.offsetY = 0;
+                    s.velocidadY = 0;
+                }
+            }
+        }
+    }
+
+    private int offsetSalto(String nombre) {
+        Salto s = saltos.get(nombre);
+        return s == null ? 0 : (int) Math.round(s.offsetY);
+    }
+
+    private void actualizarMouse(Pista.Vista vista) {
         String seleccionado = null;
         int y = 35;
-        for(Pista.Estado c : vista.corredores()){
-            Polygon cohete = crearCohete(IZQ + c.x(), y);
+        for (Pista.Estado c : vista.corredores()) {
+            int py = y + offsetSalto(c.nombre());
+            Polygon cohete = crearCohete(IZQ + c.x(), py);
 
-            if(mouse != null && cohete.contains(mouse)){
+            if (mouse != null && cohete.contains(mouse)) {
                 seleccionado = c.nombre();
             }
-            y +=ALTO;
+            y += ALTO;
         }
         pista.acelerar(seleccionado);
     }
